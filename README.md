@@ -1,110 +1,144 @@
-# FHEVM Hardhat Template
+# Encrypted Price Predictor
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+Private, daily ETH and BTC price prediction markets secured by Zama Fully Homomorphic Encryption (FHE). Prices are posted once per UTC day, users submit encrypted targets and directions (1 = higher than target, 2 = lower), stake ETH, and earn encrypted points equal to their stake when correct.
 
-## Quick Start
+## Overview
+This project delivers a minimal, privacy-preserving prediction flow for two assets (ETH and BTC). It combines on-chain transparency with encrypted user inputs, so the system can verify outcomes without exposing individual predictions or point balances. The daily cadence keeps the oracle and confirmation logic simple while ensuring a consistent, predictable rhythm for users and operators.
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+## Problem Statement
+Traditional on-chain prediction products often expose user inputs (price targets, directions, or stake sizes). This creates multiple issues:
+- Predictors leak alpha to the public.
+- Other users can copy or front-run predictions.
+- The operator can see all user targets.
+- On-chain history makes private strategies permanently visible.
 
-### Prerequisites
+## Solution
+This project uses Zama FHE to encrypt all user predictions and point balances while keeping the system fully verifiable. The on-chain logic only works with encrypted values, and users can decrypt their own data through the Zama relayer. Predictions remain private while still being provably checked against a public daily price.
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
+## Advantages
+- **Privacy-first**: predictions, direction, and points are encrypted end-to-end.
+- **Simple incentives**: correct predictions earn points equal to the ETH stake.
+- **Verifiable outcomes**: daily price posts are public; results are deterministic.
+- **Minimal surface area**: only two assets and a daily cadence to reduce complexity.
+- **Clear UX**: predict today, confirm tomorrow, claim points.
+- **Chain transparency**: all state transitions and price posts are on-chain.
 
-### Installation
+## How It Works (Daily Flow)
+1. **Price update at UTC 00:00**: an operator posts the daily ETH and BTC prices.
+2. **Prediction submission**: users encrypt a target price and direction, then stake ETH.
+3. **Price recording**: the contract records daily prices for each asset.
+4. **User confirmation (next day)**: users confirm their prediction after the daily price lands.
+5. **Points credit**: if correct, the user receives encrypted points equal to the stake.
 
-1. **Install dependencies**
+## Core Features
+- Encrypted prediction price and direction (1 = higher, 2 = lower).
+- Encrypted per-user points ledger.
+- Fixed daily price updates at UTC midnight.
+- ETH staking and points matching on successful predictions.
+- Read-only views for public prices and rounds.
+- Zama relayer integration to decrypt personal state.
 
-   ```bash
-   npm install
-   ```
+## Architecture
+- **Smart contract**: Stores encrypted predictions and points; records daily price updates.
+- **Tasks**: Hardhat tasks to update prices, submit predictions, confirm outcomes, and decrypt points.
+- **Frontend**: Vite + React app that reads with viem and writes with ethers.
+- **Relayer**: Zama relayer handles decryption for user-specific data.
 
-2. **Set up environment variables**
+## Tech Stack
+- **Solidity + Hardhat**: contract development, testing, and deployment.
+- **Zama FHE**: encrypted values and on-chain verification.
+- **TypeScript**: tasks, deploy scripts, and frontend.
+- **React + Vite**: frontend UI.
+- **viem (read)**: fast contract reads.
+- **ethers (write)**: encrypted writes and transactions.
+- **rainbow**: wallet connection layer.
+- **No Tailwind CSS**: styling is custom and framework-free.
 
-   ```bash
-   npx hardhat vars set MNEMONIC
+## Privacy Model
+- User predictions and points are encrypted on submission.
+- Only the user can decrypt their own values through the relayer.
+- The contract never stores plaintext predictions or point balances.
+- Public price updates remain readable for transparency and verification.
 
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
+## Smart Contract Notes
+- Supports two assets: ETH and BTC.
+- Daily price updates are stored per asset with a UTC day index.
+- Prediction correctness is evaluated against the recorded daily price.
+- Points are minted as encrypted balances when predictions are correct.
+- View methods avoid dependence on caller-specific state.
 
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
+## Repository Layout
+- `contracts/EncryptedPricePredictor.sol` — core contract with encrypted prices, predictions, and points.
+- `deploy/deploy.ts` — Hardhat Deploy script.
+- `tasks/predictions.ts` — CLI helpers for updating prices, submitting predictions, confirming, and decrypting points.
+- `frontend/` — Vite + React app (reads via viem, writes via ethers).
 
-3. **Compile and test**
+## Prerequisites
+- Node.js 20+
+- An Infura Sepolia endpoint and a funded deployer private key in `.env`:
+  - `INFURA_API_KEY`
+  - `PRIVATE_KEY`
+  - `ETHERSCAN_API_KEY` (optional for verification)
 
-   ```bash
-   npm run compile
-   npm run test
-   ```
-
-4. **Deploy to local network**
-
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
-
-5. **Deploy to Sepolia Testnet**
-
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
-
-6. **Test on Sepolia Testnet**
-
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
-
+## Contracts
+Install dependencies and run tests:
+```bash
+npm install
+npm test
 ```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+
+Local deployment (saves ABI under `deployments/hardhat`):
+```bash
+npx hardhat deploy --network hardhat --write true
 ```
 
-## 📜 Available Scripts
+Sepolia deployment (requires the env vars above):
+```bash
+npx hardhat deploy --network sepolia --write true
+```
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+Useful tasks:
+```bash
+npx hardhat task:prediction-address --network sepolia
+npx hardhat task:update-price --asset eth --price 320000 --network sepolia
+npx hardhat task:submit-prediction --asset eth --price 319000 --direction 1 --stake 0.1 --network sepolia
+npx hardhat task:confirm-prediction --asset eth --network sepolia
+npx hardhat task:points --network sepolia
+```
 
-## 📚 Documentation
+## Frontend
+```bash
+cd frontend
+npm install
+npm run dev   # for development
+npm run build # for production build
+```
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+The frontend ABI comes from `deployments/<network>/EncryptedPricePredictor.json` (copied into `src/config/contracts.ts`). Update `CONTRACT_ADDRESS` there with the Sepolia deployment address once available. The app blocks writes when the contract address is not set or the wallet is on the wrong network.
 
-## 📄 License
+Key flows:
+- View the latest ETH/BTC clear prices and rounds.
+- Encrypt and submit a price + direction stake (ethers for writes).
+- Confirm after the daily price lands; stake is refunded and points are added when correct.
+- Decrypt personal points and encrypted prediction fields through the Zama relayer.
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+## Operational Responsibilities
+- Post daily prices at UTC 00:00 for ETH and BTC.
+- Maintain relayer availability for user decryptions.
+- Keep contract addresses and ABI synchronized with frontend config.
 
-## 🆘 Support
+## Risks and Limitations
+- The system depends on timely daily price updates by an operator.
+- Network congestion may delay confirmation windows for users.
+- The privacy model relies on correct relayer behavior and key management.
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+## Future Roadmap
+- Multi-round prediction history in the UI.
+- Automated price feeds with on-chain verification.
+- Additional assets and configurable prediction windows.
+- Leaderboards based on encrypted points.
+- Gas optimizations and batched confirmations.
+- Improved analytics and encrypted aggregate statistics.
 
----
-
-**Built with ❤️ by the Zama team**
+## License
+See `LICENSE`.
