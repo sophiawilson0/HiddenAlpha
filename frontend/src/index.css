@@ -1,0 +1,9 @@
+:root {
+  font-family: 'Inter', 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  font-weight: 400;
+  color: #e6edff;
+  background-color: #050814;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
